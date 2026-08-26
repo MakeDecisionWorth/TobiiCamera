@@ -26,6 +26,11 @@ public:
     bool RunAtStartup() const;
     void SetRunAtStartup(bool enabled);
 
+    // BCP-47 tag overriding the system UI language. Empty selects automatically.
+    // There is no menu for this by design; set it under HKCU when the system
+    // language is not the one you want the tray in.
+    std::wstring Language() const;
+
 private:
     static DWORD        ReadDword(const wchar_t* name, DWORD fallback);
     static void         WriteDword(const wchar_t* name, DWORD value);

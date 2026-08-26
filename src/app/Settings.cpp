@@ -81,6 +81,10 @@ void Settings::SetDeviceId(const std::wstring& id) {
     RegCloseKey(key);
 }
 
+std::wstring Settings::Language() const {
+    return ReadString(HKEY_CURRENT_USER, kSettingsKey, L"Language");
+}
+
 bool Settings::RunAtStartup() const {
     // Compare against the current image path so a moved executable reports off
     // rather than silently keeping a stale entry.

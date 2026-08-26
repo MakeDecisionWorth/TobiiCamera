@@ -96,8 +96,9 @@ Outputs `build\TobiiCamera.exe` and `build\TobiiCameraSource.dll`.
 .\install\install.ps1
 ```
 
-Copies both files to `%ProgramFiles%\TobiiCamera` and registers the media
-source. **This prompts for elevation once** and needs it for two reasons: the
+Copies the executable, the media source and the `lang` directory to
+`%ProgramFiles%\TobiiCamera` and registers the source. **This prompts for
+elevation once** and needs it for two reasons: the
 frame server resolves the source through `HKLM\SOFTWARE\Classes\CLSID`, and it
 must be able to read the DLL as LOCAL SERVICE — which it cannot do from a user
 profile directory.
@@ -112,17 +113,40 @@ To remove everything, including the registry settings and the startup entry:
 
 ## Using it
 
-The tray icon's menu has exactly three controls:
+The tray icon's menu:
 
-- **啟用輸出** — publishes or removes the virtual camera. When off, "Tobii
+- **Enable output** — publishes or removes the virtual camera. When off, "Tobii
   Camera" disappears from every app's device list rather than showing black.
-- **裝置** — which sensor to read. **自動** picks a Tobii device automatically
-  and is the default; the submenu lists every infrared device if you have more
-  than one.
-- **開機時自動啟動** — a `HKCU\...\Run` entry pointing at the current
+- **Video source** — colour or infrared. Both are published at the same output
+  format, so switching takes effect even while an app is streaming; it never has
+  to reopen the camera.
+- **Device** — which camera to read. **Automatic** picks a Tobii device and is
+  the default; the submenu lists each one if you have more than one.
+- **Start with Windows** — a `HKCU\...\Run` entry pointing at the current
   executable. Reported as off if the executable has since moved.
 
-The icon is grey while idle and blue while an app is actually streaming.
+The icon is grey while idle and blue while an app is actually streaming, and the
+tooltip reports the live output format.
+
+## Languages
+
+The tray follows the Windows display language. English is compiled into the
+executable and is always the fallback, so nothing breaks if the `lang` directory
+is missing or damaged.
+
+Everything else lives in `lang\<BCP-47 tag>.ini` beside the executable, shipped
+for `zh-TW`, `zh-CN`, `ja` and `ko`. To add one, copy `lang\en.ini` to, say,
+`de.ini` and translate the value on the right of each `=`. No rebuild is needed.
+
+- **A translation may be partial.** Any key a file leaves out keeps its English
+  text, so there is no need to finish a file before using it.
+- **Values are never used as format strings.** `{format}` is replaced literally,
+  so a mistyped file cannot crash the app — it can only look wrong.
+- Selection tries the full tag, then a known alias (`zh-HK` → `zh-TW`,
+  `zh-SG` → `zh-CN`), then the bare language, then English.
+- To force a language regardless of the system setting, set a `Language` string
+  value under `HKCU\Software\TobiiCamera` to a tag such as `ja`. Empty or absent
+  means automatic. There is deliberately no menu for this.
 
 ## Notes and limits
 

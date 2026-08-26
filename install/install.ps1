@@ -57,6 +57,15 @@ try {
 
     Copy-Item $exe $target -Force
 
+    # Translations, read from beside the executable. Replaced wholesale so a
+    # language dropped from the source tree does not linger.
+    $langSource = Join-Path $BuildPath 'lang'
+    if (Test-Path $langSource) {
+        $langTarget = Join-Path $target 'lang'
+        if (Test-Path $langTarget) { Remove-Item $langTarget -Recurse -Force }
+        Copy-Item $langSource $langTarget -Recurse
+    }
+
     $installedDll = Join-Path $target 'TobiiCameraSource.dll'
     try {
         Copy-Item $dll $installedDll -Force

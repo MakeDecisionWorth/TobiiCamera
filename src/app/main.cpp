@@ -4,6 +4,7 @@
 // Copyright (c) MakeDecisionWorth and Claude Opus 5.
 #include "Controller.h"
 #include "Settings.h"
+#include "Strings.h"
 
 #include <windows.h>
 #include <shellapi.h>
@@ -105,12 +106,19 @@ HICON MakeIcon(bool active) {
     return icon;
 }
 
-const wchar_t* StateText(OutputState state) {
+std::wstring StateText(OutputState state) {
     switch (state) {
-    case OutputState::Streaming: return L"TobiiCamera - 輸出中";
-    case OutputState::Waiting:   return L"TobiiCamera - 待命，等待應用程式開啟";
-    case OutputState::NoDevice:  return L"TobiiCamera - 找不到可用的 Tobii 裝置";
-    default:                     return L"TobiiCamera - 輸出已停用";
+    case OutputState::Streaming: {
+        // Built from the contract constants rather than written into the
+        // translations, so the tooltip cannot drift out of date.
+        wchar_t format[64]{};
+        swprintf_s(format, L"%ux%u @%ufps", kFrameWidth, kFrameHeight,
+                   kFrameRateNumerator / kFrameRateDenominator);
+        return strings::Substitute(strings::Get(Text::TrayStreaming), L"{format}", format);
+    }
+    case OutputState::Waiting:   return strings::Get(Text::TrayWaiting);
+    case OutputState::NoDevice:  return strings::Get(Text::TrayNoDevice);
+    default:                     return strings::Get(Text::TrayDisabled);
     }
 }
 
@@ -120,7 +128,7 @@ void RefreshIcon(HWND window, bool force) {
     g_shownState = state;
 
     g_icon.hIcon = (state == OutputState::Streaming) ? g_activeIcon : g_idleIcon;
-    wcscpy_s(g_icon.szTip, StateText(state));
+    wcsncpy_s(g_icon.szTip, StateText(state).c_str(), _TRUNCATE);
     g_icon.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
     Shell_NotifyIconW(NIM_MODIFY, &g_icon);
     (void)window;
@@ -134,7 +142,7 @@ void AddIcon(HWND window) {
     g_icon.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
     g_icon.uCallbackMessage = WM_TRAY_ICON;
     g_icon.hIcon = g_idleIcon;
-    wcscpy_s(g_icon.szTip, StateText(OutputState::Disabled));
+    wcsncpy_s(g_icon.szTip, StateText(OutputState::Disabled).c_str(), _TRUNCATE);
     Shell_NotifyIconW(NIM_ADD, &g_icon);
     RefreshIcon(window, true);
 }
@@ -145,32 +153,34 @@ void ShowMenu(HWND window) {
 
     HMENU menu = CreatePopupMenu();
     AppendMenuW(menu, MF_STRING | (g_settings.OutputEnabled() ? MF_CHECKED : 0),
-                ID_TOGGLE_OUTPUT, L"啟用輸出");
+                ID_TOGGLE_OUTPUT, strings::Get(Text::MenuEnableOutput).c_str());
 
     const bool infrared = g_settings.Source() == SourceMode::Infrared;
     HMENU sourceMenu = CreatePopupMenu();
     AppendMenuW(sourceMenu, MF_STRING | (infrared ? 0 : MF_CHECKED),
-                ID_SOURCE_COLOUR, L"彩色  640×480 @8");
+                ID_SOURCE_COLOUR, strings::Get(Text::MenuSourceColour).c_str());
     AppendMenuW(sourceMenu, MF_STRING | (infrared ? MF_CHECKED : 0),
-                ID_SOURCE_INFRARED, L"紅外線  560×560，加左右黑邊");
-    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(sourceMenu), L"影像來源");
+                ID_SOURCE_INFRARED, strings::Get(Text::MenuSourceInfrared).c_str());
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(sourceMenu),
+                strings::Get(Text::MenuSource).c_str());
 
     HMENU deviceMenu = CreatePopupMenu();
     AppendMenuW(deviceMenu, MF_STRING | (current.empty() ? MF_CHECKED : 0),
-                ID_DEVICE_AUTO, L"自動");
+                ID_DEVICE_AUTO, strings::Get(Text::MenuDeviceAuto).c_str());
     if (!g_devices.empty()) AppendMenuW(deviceMenu, MF_SEPARATOR, 0, nullptr);
     for (size_t i = 0; i < g_devices.size(); ++i) {
         const bool checked = current == g_devices[i].id;
         AppendMenuW(deviceMenu, MF_STRING | (checked ? MF_CHECKED : 0),
                     ID_DEVICE_FIRST + static_cast<UINT>(i), g_devices[i].name.c_str());
     }
-    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(deviceMenu), L"裝置");
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(deviceMenu),
+                strings::Get(Text::MenuDevice).c_str());
 
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (g_settings.RunAtStartup() ? MF_CHECKED : 0),
-                ID_AUTOSTART, L"開機時自動啟動");
+                ID_AUTOSTART, strings::Get(Text::MenuRunAtStartup).c_str());
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING, ID_EXIT, L"結束");
+    AppendMenuW(menu, MF_STRING, ID_EXIT, strings::Get(Text::MenuExit).c_str());
 
     POINT cursor{};
     GetCursorPos(&cursor);
@@ -266,6 +276,8 @@ int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int) {
     HWND window = CreateWindowExW(0, kWindowClass, kWindowClass, 0, 0, 0, 0, 0,
                                   HWND_MESSAGE, nullptr, instance, nullptr);
     if (!window) return 1;
+
+    strings::Load(g_settings.Language());
 
     g_activeIcon = MakeIcon(true);
     g_idleIcon = MakeIcon(false);

@@ -32,7 +32,7 @@ $sourceFiles = @(
 $appFiles = @(
     'src\app\main.cpp', 'src\app\Controller.cpp', 'src\app\Capture.cpp',
     'src\app\FrameConvert.cpp', 'src\app\FrameSender.cpp', 'src\app\Settings.cpp',
-    'src\app\VirtualCamera.cpp'
+    'src\app\Strings.cpp', 'src\app\VirtualCamera.cpp'
 ) -join ' '
 
 $dllCmd = "cl $common /Fo:build\obj\ /LD $sourceFiles /Fe:build\TobiiCameraSource.dll " +
@@ -54,6 +54,13 @@ foreach ($step in @(@{ Name = 'TobiiCameraSource.dll'; Cmd = $dllCmd },
         throw "$($step.Name) failed to build."
     }
 }
+
+# Translations are read from a lang directory beside the executable, so the
+# build output has to mirror what install.ps1 lays down.
+$langSource = Join-Path $root 'lang'
+$langTarget = Join-Path $build 'lang'
+if (Test-Path $langTarget) { Remove-Item $langTarget -Recurse -Force }
+Copy-Item $langSource $langTarget -Recurse
 
 Write-Host "`nbuilt:" -ForegroundColor Green
 Get-ChildItem $build -Filter 'TobiiCamera*' -File |
