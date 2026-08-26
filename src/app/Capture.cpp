@@ -1,5 +1,6 @@
 // Copyright (c) MakeDecisionWorth and Claude Opus 5.
 #include "Capture.h"
+#include "../common/Protocol.h"
 
 #include <windows.h>
 #include <unknwn.h>
@@ -24,7 +25,7 @@ IMemoryBufferByteAccess : ::IUnknown {
 };
 
 bool LooksLikeTobii(std::wstring const& name) {
-    return name.find(L"Tobii") != std::wstring::npos;
+    return name.find(L"Tobii") != std::wstring::npos && name.find(tobiicam::kVirtualCameraName) == std::wstring::npos;
 }
 
 bool HasKind(MediaFrameSourceGroup const& group, MediaFrameSourceKind kind) {
